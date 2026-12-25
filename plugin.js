@@ -86,7 +86,7 @@ module.exports=class DiagramPrint extends Plugin {
   onload(){
     this.addCommand({id:"export-current",name:"导出当前笔记为 PDF（含 Mermaid）",
       editorCallback:(editor,view)=>this.exportNote(view.file,editor.getValue())});
-    this.addRibbonIcon("file-down","导出笔记为 PDF（含 Mermaid）",()=>{
+    this.addRibbonIcon("file-down","图印 PDF · 导出笔记为 PDF（含 Mermaid）",()=>{
       const view=this.app.workspace.getActiveViewOfType(MarkdownView);
       if(view) void this.exportNote(view.file,view.getViewData());
       else new Notice("请先打开 Markdown 笔记。");
