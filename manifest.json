@@ -1,7 +1,7 @@
 {
     "id":  "diagram-print-pdf",
     "name":  "InkPlot PDF",
-    "version":  "1.0.3",
+    "version":  "1.0.4",
     "minAppVersion":  "1.10.0",
     "description":  "Export Markdown notes to polished A4 PDFs with crisp vector Mermaid diagrams, automatic scaling, repeating table headers, and offline rendering.",
     "author":  "53248550",

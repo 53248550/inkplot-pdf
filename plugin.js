@@ -1,4 +1,4 @@
-const {Plugin, Notice, MarkdownView} = require("obsidian");
+const {Plugin, Notice} = require("obsidian");
 const {loadMermaid}=require("obsidian");
 const {randomUUID}=require("node:crypto");
 const {tmpdir}=require("node:os");
@@ -89,13 +89,56 @@ async function printNote(note) {
 }
 module.exports=class DiagramPrint extends Plugin {
   onload(){
+    const workspace=this.app.workspace;
     this.addCommand({id:"export-current",name:"导出当前笔记为 PDF（含 Mermaid）",
-      editorCallback:(editor,view)=>this.exportNote(view.file,editor.getValue())});
-    this.addRibbonIcon("file-down","图印 PDF · 导出笔记为 PDF（含 Mermaid）",()=>{
-      const view=this.app.workspace.getActiveViewOfType(MarkdownView);
-      if(view) void this.exportNote(view.file,view.getViewData());
-      else new Notice("请先打开 Markdown 笔记。");
+      editorCallback:(editor,view)=>this.exportFile(view.file,editor)});
+    this.addRibbonIcon("file-down","图印 PDF · 导出当前笔记（含 Mermaid）",()=>{
+      // 工具栏、侧栏和阅读模式可能没有活动编辑器。按文件确定目标，
+      // 非 Markdown 文件有焦点时不能擅自导出上一份笔记。
+      const recent=workspace.getMostRecentLeaf();
+      const file=workspace.getActiveFile() ?? recent?.view?.file;
+      if(!this.isNote(file)){
+        new Notice("请先选择 Markdown 笔记，或右键笔记名称导出。");
+        return;
+      }
+      return this.exportFile(file);
     });
+
+    // 文件列表和标签页共用文件菜单事件。不要通过激活标签来获取正文，
+    // 否则右键另一个文件时可能误导出当前正在编辑的内容。
+    const addExport=(menu,file,editor)=>{
+      if(!this.isNote(file)) return;
+      menu.addItem(item=>item.setTitle("图印 PDF · 导出为 PDF（含 Mermaid）")
+        .setIcon("file-down").onClick(()=>this.exportFile(file,editor)));
+    };
+    this.registerEvent(workspace.on("file-menu",(menu,file,source,leaf)=>{
+      const view=leaf?.view;
+      addExport(menu,file,view?.file && view.file.path===file?.path ? view.editor : undefined);
+    }));
+    this.registerEvent(workspace.on("editor-menu",(menu,editor,info)=>{
+      addExport(menu,info.file,editor);
+    }));
+  }
+
+  isNote(file){
+    return file?.extension?.toLowerCase()==="md";
+  }
+
+  async exportFile(file,editor){
+    if(!this.isNote(file)) return;
+    try {
+      // 同一路径优先读取编辑缓冲区，保留尚未写盘的修改。延迟加载的标签
+      // 以及从未打开的文件不强制切换视图，直接由仓库接口读取。
+      const workspace=this.app.workspace;
+      const leaves=[workspace.getMostRecentLeaf(),...workspace.getLeavesOfType("markdown")];
+      const view=leaves.find(leaf=>leaf && !leaf.isDeferred &&
+        leaf.view?.file?.path===file.path && leaf.view.editor?.getValue)?.view;
+      const current=editor ?? view?.editor;
+      const text=current?.getValue ? current.getValue() : await this.app.vault.read(file);
+      await this.exportNote(file,text);
+    } catch(error){
+      new Notice("无法读取笔记 "+file.path+"："+error.message,9000);
+    }
   }
   async exportNote(file,text){
     if(!file || this.busy) return;
