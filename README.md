@@ -33,8 +33,13 @@ flowchart LR
 
 ## 隐私和限制
 
-仅桌面版。每次导出使用 Puppeteer 启动独立的无头浏览器进程，离线排版后关闭。插件不上传笔记，无遥测。支持标准 Markdown、库内标准图片链接（PNG、JPEG、GIF、WebP）。不支持远程图片、原始 HTML、双链嵌入、数学公式和第三方动态代码块。特别大的图表会缩小，请放大 PDF 阅读。
+仅桌面版。调用内置 Mermaid 绘图，启动独立的本地无头浏览器打印静态文档，结束后清理临时文件。插件不上传笔记，无遥测。支持标准 Markdown、库内标准图片链接（PNG、JPEG、GIF、WebP）。不支持远程图片、原始 HTML、双链嵌入、数学公式和第三方动态代码块。特别大的图表会缩小，请放大 PDF 阅读。
 
 ## 构建与测试
 
 使用 Node.js 22.14 或更高版本及 npm。依次执行 npm ci、npm run build、node test.cjs。测试需要本机浏览器，使用模拟的库接口验证导出、重名及错误处理。发布附件只需 main.js 和 manifest.json，样式和第三方许可已内嵌。
+## Installation and usage
+
+InkPlot PDF exports a Markdown note with vector Mermaid diagrams to a paginated A4 PDF. Install Chrome or Edge in its default location on desktop. Enable InkPlot PDF in Community plugins. Open a note in editing mode and click the download icon. The PDF appears next to your note. Existing files are preserved.
+
+Rendering uses the built-in Mermaid API. The plugin starts a local headless browser with a separate temporary profile and removes temporary print files afterwards. It does not upload notes. Remote images, raw HTML, wiki embeds and third-party code blocks are unsupported.

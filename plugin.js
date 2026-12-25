@@ -1,15 +1,20 @@
 const {Plugin, Notice, MarkdownView} = require("obsidian");
-const {launch} = require("puppeteer-core");
+const {loadMermaid}=require("obsidian");
+const {randomUUID}=require("node:crypto");
+const {tmpdir}=require("node:os");
+const {pathToFileURL}=require("node:url");
+const files=require("node:fs/promises");
+const run=require("node:util").promisify(require("node:child_process").execFile);
 const Markdown = require("markdown-it");
 const css = require("./print.css");
-const engine = MERMAID_SOURCE;
+
 const {existsSync} = require("node:fs");
 const path = require("node:path");
 
 // 程序路径只取系统常见安装位置，笔记内容不能指定可执行程序或命令行参数。
 function browserFile() {
   const dirs = ["ProgramFiles","ProgramFiles(x86)","LOCALAPPDATA"].map(k=>process.env[k]).filter(Boolean);
-  const files = dirs.flatMap(dir=>["Microsoft/Edge/Application/msedge.exe","Google/Chrome/Application/chrome.exe"].map(f=>path.join(dir,f)));
+  const files = dirs.flatMap(dir=>["Google/Chrome/Application/chrome.exe","Microsoft/Edge/Application/msedge.exe"].map(f=>path.join(dir,f)));
   files.push("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome","/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge","/usr/bin/chromium","/usr/bin/google-chrome","/usr/bin/microsoft-edge");
   const file = files.find(existsSync);
   if(!file) throw Error("请先安装桌面版 Edge 或 Chrome。");
@@ -41,47 +46,47 @@ async function prepare(app,file,text) {
 }
 
 async function printNote(note) {
-  const browser=await launch({executablePath:browserFile(),headless:true,pipe:true,
-    handleSIGINT:false,handleSIGHUP:false,handleSIGTERM:false});
-  try {
-    const page=await browser.newPage();
-    await page.setOfflineMode(true);
-    await page.emulateMediaType("print");
-    const policy="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'";
-    await page.setContent('<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><style>'+css+'</style><body>'+note.body+'</body>');
-    if(note.diagrams.length) {
-      await page.addScriptTag({content:engine});
-      await page.evaluate(()=>window.mermaid.initialize({securityLevel:"strict",startOnLoad:false,flowchart:{htmlLabels:false,rankSpacing:30}}));
-    }
-    // 在独立离线页面顺序绘图。以实际矢量尺寸等比缩放，给 A4 页边距和页码留白。
-    for(const [id,diagram] of note.diagrams.entries()) {
+  // 复用宿主提供的绘图接口，不重新初始化全局主题，不给打印页面注入可执行代码。
+  let body=note.body;
+  if(note.diagrams.length){
+    const mermaid=await loadMermaid();
+    for(const [id,diagram] of note.diagrams.entries()){
       try {
-        await page.evaluate(async(index,source)=>{
-          const container=document.getElementById("diagram-"+index);
-          const output=await window.mermaid.render("vector"+index,source);
-          const doc=new DOMParser().parseFromString(output.svg,"image/svg+xml");
-          const svg=doc.documentElement;
-          if(svg.localName!=="svg" || svg.querySelector(".error-icon")) throw Error("图形解析失败");
-          container.replaceChildren(document.adoptNode(svg));
-          const box=svg.viewBox.baseVal;
-          if(!(box.width>0 && box.height>0)) throw Error("图形尺寸无效");
-          const ratio=Math.min(178/box.width,236/box.height,0.36);
-          svg.style.maxWidth="none";
-          svg.style.width=box.width*ratio+"mm";
-          svg.style.height=box.height*ratio+"mm";
-        },id,diagram.source);
-      } catch(error) { throw Error("第 "+diagram.line+" 行 Mermaid 绘制失败："+error.message.slice(0,160)); }
+        const key="inkplot"+randomUUID().replaceAll("-","");
+        const {svg}=await mermaid.render(key,diagram.source);
+        // 仅接受含有效视图的 SVG。独立打印进程还会通过内容安全策略禁用脚本和外部资源。
+        if(!/<svg\b[^>]*\bviewBox=["'][^"']+["']/i.test(svg) || svg.includes('class="error-icon"'))
+          throw Error("没有有效图形");
+        const empty='<figure id="diagram-'+id+'"></figure>';
+        const dimensions=svg.match(/viewBox=["']([^"']+)["']/)[1].trim().split(/[ ,]+/).map(Number);
+        const [, ,width,height]=dimensions;
+        if(!(width>0 && height>0)) throw Error("无效的图表尺寸");
+        // 小图保持接近原始字号，长图同时满足纸面宽、高两个限制。
+        const mm=Math.min(178,width*0.34,235*width/height);
+        body=body.replace(empty,()=>'<figure style="width:'+mm+'mm;max-width:100%;margin-inline:auto">'+svg+'</figure>');
+      } catch(error){throw Error("第 "+diagram.line+" 行 Mermaid 绘制失败："+error.message.slice(0,160));}
     }
-    await page.evaluate(async()=>{
-      await document.fonts.ready;
-      await Promise.all([...document.images].map(image=>image.decode()));
-    });
-    return await page.pdf({format:"A4",printBackground:true,displayHeaderFooter:true,
-      margin:{top:"15mm",bottom:"18mm",left:"15mm",right:"15mm"},
-      headerTemplate:"<span></span>",footerTemplate:'<div style="font-size:10px;width:100%;text-align:center"><span class="pageNumber"></span> / <span class="totalPages"></span></div>'});
-  } finally {await browser.close();}
+  }
+  const executable=browserFile();
+  // 每次创建独立的临时目录，不复用用户浏览器配置；参数数组不经过 shell。
+  const dir=await files.mkdtemp(path.join(tmpdir(),"inkplot-"));
+  try {
+    const source=path.join(dir,"document.html");
+    const output=path.join(dir,"document.pdf");
+    const policy="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
+    const html='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><style>'+css+'</style><body>'+body+'</body>';
+    await files.writeFile(source,html,{mode:0o600});
+    await run(executable,["--headless","--no-first-run","--no-default-browser-check","--disable-background-networking",
+      "--user-data-dir="+path.join(dir,"profile"),"--no-pdf-header-footer","--print-to-pdf="+output,pathToFileURL(source).href],
+      {windowsHide:true,timeout:90000});
+    const bytes=await files.readFile(output);
+    if(bytes.subarray(0,5).toString()!=="%PDF-") throw Error("未生成有效 PDF");
+    return bytes;
+  } finally {
+    // 无论成功或失败，仅清理本次创建的临时工作目录。
+    await files.rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:250});
+  }
 }
-
 module.exports=class DiagramPrint extends Plugin {
   onload(){
     this.addCommand({id:"export-current",name:"导出当前笔记为 PDF（含 Mermaid）",

@@ -1,13 +1,11 @@
 const fs = require("node:fs");
-// 将渲染器作为静态文本嵌入，安装时无需下载额外脚本，也不依赖插件目录的位置。
+// 只打包排版逻辑和样式，图形由宿主提供的渲染器生成。
 const result = require("esbuild").buildSync({
   entryPoints:["plugin.js"], outfile:"main.js", bundle:true, platform:"node",
   target:"node22", external:["obsidian"], metafile:true, legalComments:"eof",
-  loader:{".css":"text"}, define:{MERMAID_SOURCE:JSON.stringify(fs.readFileSync("node_modules/mermaid/dist/mermaid.min.js","utf8")),"import.meta.url":"moduleLocation"},
-  banner:{js:"var moduleLocation = require('url').pathToFileURL(process.execPath).href;"},
-  plugins:undefined
+  loader:{".css":"text"},
 });
-const dirs = new Set(["node_modules/mermaid"]);
+const dirs=new Set();
 for (const input of Object.keys(result.metafile.inputs)) {
   const match = input.match(/^(.*node_modules\/(?:@[^/]+\/)?[^/]+)/);
   if (match) dirs.add(match[1]);
