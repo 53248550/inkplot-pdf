@@ -1,0 +1,9 @@
+{
+  "id": "diagram-print-pdf",
+  "name": "Diagram Print PDF",
+  "version": "1.0.0",
+  "minAppVersion": "1.10.0",
+  "description": "Export Markdown notes as paginated PDFs with offline vector Mermaid diagrams and repeating table headers.",
+  "author": "Diagram Print PDF contributors",
+  "isDesktopOnly": true
+}
