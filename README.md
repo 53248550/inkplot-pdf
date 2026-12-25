@@ -18,7 +18,7 @@
 ## 使用
 
 1. 安装桌面版 Chrome 或 Edge，使用默认安装位置。系统 Chromium 的常见 Linux 路径也可识别。
-2. 在社区插件中启用 图印 PDF · InkPlot PDF。手动安装时把发布附件 main.js 和 manifest.json 放入库的插件目录 diagram-print-pdf 下，然后刷新列表。
+2. 在社区插件中搜索并启用 InkPlot PDF。手动安装时把发布附件 main.js 和 manifest.json 放入库的插件目录 diagram-print-pdf 下，然后刷新列表。
 3. 在编辑模式打开笔记，点击左侧下载图标或从命令面板运行“导出当前笔记为 PDF（含 Mermaid）”。
 4. PDF 保存在笔记所在目录，遇到同名文件自动编号。图表错误会显示起始行，修正后重新导出。
 
