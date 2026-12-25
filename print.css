@@ -1,13 +1,31 @@
-body{color:#183149;font:11pt/1.65 "Microsoft YaHei","PingFang SC",sans-serif;overflow-wrap:anywhere;margin:0}
+body{color:#183149;font:10pt/1.58 "Microsoft YaHei","PingFang SC",sans-serif;overflow-wrap:anywhere;margin:0}
 h1,h2,h3,h4{break-after:avoid;color:#134168;line-height:1.4}
-h1{font-size:21pt;border-bottom:2px solid teal;padding-bottom:10px}
-h2{font-size:16pt}h3{font-size:13pt;color:#007572}
-table{width:100%;border-collapse:collapse;font-size:10pt;margin:12pt 0}
+h1{font-size:18pt;border-bottom:2px solid teal;padding-bottom:10px}
+h2{font-size:14pt}h3{font-size:12pt;color:#007572}
+table{width:100%;border-collapse:collapse;font-size:9pt;margin:12pt 0}
 th,td{border:1px solid #cddfe8;padding:5pt}th{background:#153d5c;color:white}
 tr:nth-child(even),blockquote,pre{background:#eff6fa}
 tr,figure,img{break-inside:avoid}thead{display:table-header-group}
-pre,blockquote{white-space:pre-wrap;padding:10pt;margin:10pt 0}
+blockquote{white-space:pre-wrap;padding:10pt;margin:10pt 0}
 figure{margin:3mm 0;text-align:center}figure svg{display:block;margin:auto}
 img{max-width:100%;max-height:230mm}a{color:#006687}
 @page{size:A4;margin:15mm 15mm 18mm;@bottom-center{content:counter(page) " / " counter(pages);font:10px sans-serif;color:#45657b}}
 figure svg{max-height:235mm!important;max-width:100%;width:100%!important;height:auto!important}
+/* 行内标识符略小于正文。代码块独立设字号，避免多层相对字号相乘。 */
+code {
+  font-family: Consolas, "Liberation Mono", "DejaVu Sans Mono", "Microsoft YaHei", monospace;
+  font-size: 0.92em;
+}
+
+/* 固定纸张宽度下优先保留原始行和缩进。只在超宽时折行，防止长路径被裁掉。 */
+pre {
+  font: 9pt/1.42 Consolas, "Liberation Mono", "DejaVu Sans Mono", "Microsoft YaHei", monospace;
+  padding: 6pt 7pt;
+  margin: 8pt 0;
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  font-variant-ligatures: none;
+}
+pre code { font: inherit; white-space: inherit; }

@@ -1,1 +1,1 @@
-{"name":"diagram-print-pdf","private":true,"version":"1.0.4","scripts":{"build":"node build.cjs"},"devDependencies":{"mermaid":"13.0.0","markdown-it":"15.2.1","puppeteer-core":"26.3.0","esbuild":"0.28.2"}}
+{"name":"diagram-print-pdf","private":true,"version":"1.0.5","scripts":{"build":"node build.cjs"},"devDependencies":{"mermaid":"13.0.0","markdown-it":"15.2.1","puppeteer-core":"26.3.0","esbuild":"0.28.2"}}
